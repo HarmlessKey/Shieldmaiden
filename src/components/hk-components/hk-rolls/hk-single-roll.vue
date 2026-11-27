@@ -1126,13 +1126,10 @@ export default {
 			this.checkDuplicates();
 		},
 		/**
-		 * Tooltip of a rolled 2024 check: the dice, the minimum and what it means
+		 * Tooltip of a rolled 2024 check: the dice and the minimum
 		 */
-		duplicateRollTooltip({ dice = [], sides, min, outcome }) {
-			const rolled = `Rolled ${dice.join(", ")} on ${dice.length} d${sides}, needed ${min ?? "–"}`;
-			return outcome === "duplicate_hit"
-				? `${rolled}: a duplicate is hit instead`
-				: `${rolled}: no die is high enough, the creature is hit`;
+		duplicateRollTooltip({ dice = [], sides, min }) {
+			return `Rolled ${dice.join(", ")} on ${dice.length} d${sides}, needed ${min ?? "–"}`;
 		},
 		/**
 		 * The roll button's tooltip: what it rolls, or the rolled result and that a click rerolls

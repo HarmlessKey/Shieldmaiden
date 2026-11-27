@@ -131,61 +131,50 @@
 											{{ duplicates[action_index].left === 1 ? "duplicate" : "duplicates" }} left
 										</span>
 									</div>
-									<div class="d-flex gap-1 items-center">
-										<hk-select
-											:value="duplicates[action_index].outcome"
-											:options="duplicateOptions(duplicates[action_index])"
-											:display-value="duplicates[action_index].outcome ? undefined : 'Roll or choose'"
-											class="full-width"
-											dense
-											emit-value
-											map-options
-											@input="setDuplicateOutcome(action_index, $event)"
-										>
-											<!-- 2014: the duplicate's own AC -->
-											<template v-if="duplicates[action_index].ac !== undefined" #append>
-												<div class="duplicates-check__ac">
-													<i aria-hidden="true" class="fas fa-shield" />
-													<span class="ac">{{ duplicates[action_index].ac }}</span>
-													<q-tooltip anchor="top middle" self="bottom middle">
-														Duplicate AC
-													</q-tooltip>
-												</div>
-											</template>
-										</hk-select>
-										<!-- The rolled check in place of the roll button -->
-										<div
-											v-if="duplicates[action_index].dice?.length"
-											class="duplicates-check__result"
-											:class="duplicateRollSucceeded(duplicates[action_index]) ? 'green' : 'red'"
-										>
-											<i
-												v-if="duplicates[action_index].when === 'hit'"
-												aria-hidden="true"
-												:class="
-													duplicateRollSucceeded(duplicates[action_index])
-														? 'fas fa-check'
-														: 'fas fa-times'
-												"
-											/>
-											<template v-else>{{ duplicates[action_index].dice[0] }}</template>
-											<q-tooltip anchor="top middle" self="bottom middle">
-												<template v-if="duplicates[action_index].when === 'hit'">
-													{{ duplicateRollTooltip(duplicates[action_index]) }}
-												</template>
-												<template v-else>
-													Needed {{ duplicates[action_index].min ?? "–" }} on the d{{
-														duplicates[action_index].sides
-													}}
-												</template>
-											</q-tooltip>
-										</div>
-										<hk-roll
-											v-else
-											:tooltip="`Roll for ${duplicates[action_index].name}`"
-											@roll="rollDuplicates(action_index)"
-										/>
-									</div>
+									<hk-select
+										:value="duplicates[action_index].outcome"
+										:options="duplicateOptions(duplicates[action_index])"
+										:display-value="duplicates[action_index].outcome ? undefined : 'Roll or choose'"
+										dense
+										emit-value
+										map-options
+										@input="setDuplicateOutcome(action_index, $event)"
+									>
+										<!-- 2014: the duplicate's own AC -->
+										<template v-if="duplicates[action_index].ac !== undefined" #prepend>
+											<div class="duplicates-check__ac">
+												<i aria-hidden="true" class="fas fa-shield" />
+												<span class="ac">{{ duplicates[action_index].ac }}</span>
+												<q-tooltip anchor="top middle" self="bottom middle">
+													Duplicate AC
+												</q-tooltip>
+											</div>
+										</template>
+										<!-- The roll button; once rolled it shows the result, and a click rerolls -->
+										<template #append>
+											<hk-roll
+												:tooltip="duplicateRollButtonTooltip(duplicates[action_index])"
+												@roll="rollDuplicates(action_index)"
+											>
+												<span
+													v-if="duplicates[action_index].dice?.length"
+													class="duplicates-check__result"
+													:class="duplicateRollSucceeded(duplicates[action_index]) ? 'green' : 'red'"
+												>
+													<i
+														v-if="duplicates[action_index].when === 'hit'"
+														aria-hidden="true"
+														:class="
+															duplicateRollSucceeded(duplicates[action_index])
+																? 'fas fa-check'
+																: 'fas fa-times'
+														"
+													/>
+													<template v-else>{{ duplicates[action_index].dice[0] }}</template>
+												</span>
+											</hk-roll>
+										</template>
+									</hk-select>
 								</template>
 							</div>
 						</template>
@@ -1146,6 +1135,17 @@ export default {
 				: `${rolled}: no die is high enough, the creature is hit`;
 		},
 		/**
+		 * The roll button's tooltip: what it rolls, or the rolled result and that a click rerolls
+		 */
+		duplicateRollButtonTooltip(check) {
+			if (!check.dice?.length) return `Roll for ${check.name}`;
+			const result =
+				check.when === "hit"
+					? this.duplicateRollTooltip(check)
+					: `Rolled ${check.dice[0]}, needed ${check.min ?? "–"} on the d${check.sides}`;
+			return `${result}. Click to reroll`;
+		},
+		/**
 		 * Whether a rolled check reached its minimum (any die)
 		 */
 		duplicateRollSucceeded({ dice = [], min }) {
@@ -2003,11 +2003,10 @@ export default {
 			}
 			// The rolled check, in place of the roll button
 			&__result {
-				min-width: 30px;
+				min-width: 24px;
 				text-align: center;
-				font-size: 18px;
+				font-size: 16px;
 				font-weight: bold;
-				cursor: default;
 			}
 		}
 		.duplicate-struck {

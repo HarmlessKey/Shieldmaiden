@@ -149,7 +149,7 @@ export default {
 				isCondition: isSrdCondition("srd", definition.url),
 			});
 			const groups = [
-				{ name: "Conditions", entries: this.srd.conditions.map(srdEntry) },
+				{ name: "Conditions", entries: this.srd.conditions.map(srdEntry), paginate: false },
 				{ name: "Effects", entries: this.srd.effects.map(srdEntry) },
 			];
 			if (this.customEffects.length) {

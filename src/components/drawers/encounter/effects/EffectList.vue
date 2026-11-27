@@ -138,8 +138,9 @@ const PAGE_SIZE = 10;
  * details, the apply button opens the apply form in a popover, shift+click applies until removed.
  * A tab per group when there are several, 10 entries per page. The drawer applies and removes.
  *
- * Groups: [{ name, entries: [{ id, source, sourceKey, name, isCondition }], notice }], without empty
- * ones; a group with a notice shows that text instead of entries
+ * Groups: [{ name, entries: [{ id, source, sourceKey, name, isCondition }], notice, paginate }], without
+ * empty ones; a group with a notice shows that text instead of entries, one with paginate: false
+ * (conditions) shows all its entries on one page
  *
  * @emits apply (entry, application)
  * @emits remove (entry)
@@ -242,11 +243,16 @@ export default {
 		notice() {
 			return this.current?.notice;
 		},
+		// A group with paginate: false (conditions) lists all its entries
+		paginated() {
+			return this.current?.paginate !== false;
+		},
 		pages() {
-			return Math.ceil(this.entries.length / PAGE_SIZE);
+			return this.paginated ? Math.ceil(this.entries.length / PAGE_SIZE) : 1;
 		},
 		// The entries on the current page
 		paged() {
+			if (!this.paginated) return this.entries;
 			return this.entries.slice((this.page - 1) * PAGE_SIZE, this.page * PAGE_SIZE);
 		},
 		// The listed entries, to go back to the first page when they change (a search, a tab)

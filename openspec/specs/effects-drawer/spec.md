@@ -56,7 +56,8 @@ effects SHALL be the signed-in user's custom effects and SHALL be listed for eve
 When no user is signed in (demo) or the user has no custom effects, the custom group SHALL
 be omitted. Entries within a group SHALL be sorted by name. Conditions SHALL show their
 condition icon. When there are several groups, each SHALL be a tab with its number of entries
-(Effects, Custom). A list SHALL show at most 10 entries at a time, with pagination.
+(Effects, Custom). A list of effects SHALL show at most 10 entries at a time, with pagination.
+A list of conditions SHALL NOT be paginated: all conditions SHALL be shown at once.
 
 #### Scenario: 5e campaign lists 2014 definitions
 - **WHEN** the drawer is opened without a mode in an encounter of a campaign with edition `"5e"`

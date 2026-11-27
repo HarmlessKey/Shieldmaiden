@@ -198,7 +198,7 @@ export default {
 			});
 			// Conditions have their own mode, the Conditions option
 			if (this.mode === "conditions") {
-				return [{ name: "Conditions", entries: this.srd.conditions.map(srdEntry) }];
+				return [{ name: "Conditions", entries: this.srd.conditions.map(srdEntry), paginate: false }];
 			}
 
 			const groups = [{ name: "Effects", entries: this.srd.effects.map(srdEntry) }];

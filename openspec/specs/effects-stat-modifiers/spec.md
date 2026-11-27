@@ -478,9 +478,11 @@ the ability to Dexterity. Otherwise the choice is asked when applying. Examples:
 
 **Applying.** The list SHALL be under the add form, with a search when it has more than a
 few entries. The list SHALL look and work exactly as the Effects drawers' lists: each entry
-expands to the effect's details, its apply button opens the regular apply form in a popover
-and shift+click applies it until removed. Every such list SHALL have the SRD and custom effects in
-tabs and show at most 10 entries at a time, with pagination. The apply form has, for that effect:
+expands to the effect's details, its apply button opens the regular apply form in the same
+persistent modal as the Effects drawers (the effect's name and a close button in the header, Cancel and Apply in
+the footer, a scrolling body) and shift+click applies it until removed. Every such list SHALL
+have the SRD and custom effects in tabs and show at most 10 entries at a time, with
+pagination. The apply form has, for that effect:
 - its choices, with a value choice asked
 - its duration, until removed by default
 - its level, repeat save and escape as in the Effects drawers
@@ -521,6 +523,10 @@ bonuses.
 #### Scenario: Skill choice asked
 - **WHEN** the DM applies Skill Bonus from the roll bonuses drawer, which shows every skill
 - **THEN** the apply form asks for the skill and the value
+
+#### Scenario: Apply form in a modal from a bonus drawer
+- **WHEN** the DM clicks the apply button of Armor Class Bonus in the AC drawer
+- **THEN** the persistent modal opens with "Armor Class Bonus" in its header, and Apply in its footer applies it to the drawer's entity
 
 #### Scenario: Custom effect
 - **WHEN** the DM opens the maximum hit points drawer and has a custom "Toughness" effect with a `max_hp` bonus of 10

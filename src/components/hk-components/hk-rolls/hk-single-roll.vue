@@ -2002,11 +2002,11 @@ export default {
 			&__result {
 				min-width: 24px;
 				text-align: center;
-				font-size: 16px;
 				font-weight: bold;
+				font-size: 15px;
 
 				i {
-					font-size: 12px;
+					font-size: 15px;
 				}
 			}
 		}

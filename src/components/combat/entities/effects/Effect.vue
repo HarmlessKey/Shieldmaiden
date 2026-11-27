@@ -19,14 +19,14 @@
 		<!-- Copies of one effect from one caster share the chip -->
 		<span v-if="effect.count > 1" class="count">×{{ effect.count }}</span>
 		<q-tooltip anchor="top middle" self="center middle">
-			{{ effect.title }}
+			<div class="text-weight-bold">{{ effect.title }}</div>
 			<template v-if="effect.type === 'effect'">
-				<div v-if="effect.count > 1" class="neutral-2">{{ effect.count }} copies</div>
-				<div class="neutral-2">{{ effect.duration }}</div>
-				<div v-if="effect.duplicates" class="neutral-2">{{ effect.duplicates }}</div>
-				<div v-if="effect.caster" class="neutral-2">from {{ effect.caster }}</div>
+				<div v-if="effect.count > 1">{{ effect.count }} copies</div>
+				<div>{{ effect.duration }}</div>
+				<div v-if="effect.duplicates">{{ effect.duplicates }}</div>
+				<div v-if="effect.caster">from {{ effect.caster }}</div>
 			</template>
-			<div v-else-if="effect.type === 'reminder' && effect.trigger" class="neutral-2">
+			<div v-else-if="effect.type === 'reminder' && effect.trigger">
 				{{ effect.trigger }}
 			</div>
 		</q-tooltip>

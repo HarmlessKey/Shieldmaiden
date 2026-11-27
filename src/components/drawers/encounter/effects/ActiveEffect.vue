@@ -1,5 +1,5 @@
 <template>
-	<div class="pb-5">
+	<div>
 		<BasicEntity v-if="entity && !campaign" :entity="entity" />
 		<h3 v-else-if="campaign" class="mb-0">{{ campaign.playerName }}</h3>
 		<template v-if="instance">

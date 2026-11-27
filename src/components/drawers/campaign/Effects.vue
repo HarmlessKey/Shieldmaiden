@@ -138,7 +138,7 @@ export default {
 			return this.campaign.players?.[this.playerId]?.effects || {};
 		},
 		casters() {
-			return Object.entries(this.names).map(([value, label]) => ({ label, value }));
+			return this.campaignCasters(this.campaign, this.players);
 		},
 		groups() {
 			const srdEntry = (definition) => ({

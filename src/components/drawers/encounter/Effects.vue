@@ -1,5 +1,5 @@
 <template>
-	<div class="pb-5">
+	<div>
 		<h2>{{ mode === "conditions" ? "Set Conditions" : "Set Effects" }}</h2>
 		<ul class="targets">
 			<li v-for="(target, i) in targets" :key="`target=${i}`">

@@ -11,16 +11,28 @@ export const applyCampaignEffectMixin = {
 	methods: {
 		...mapActions("campaigns", ["apply_campaign_effect"]),
 		/**
-		 * Caster options: the campaign's players by name
+		 * Caster options: the campaign's players by name, with an entity for their avatar
 		 *
 		 * @param {object} campaign The campaign with its players' campaign data
 		 * @param {object} basePlayers The players' own data by id
-		 * @returns {{ label: string, value: string }[]}
+		 * @returns {{ label: string, value: string, avatar: object }[]}
 		 */
 		campaignCasters(campaign, basePlayers = {}) {
 			return Object.keys(campaign?.players || {})
 				.filter((id) => basePlayers[id])
-				.map((id) => ({ label: basePlayers[id].character_name, value: id }));
+				.map((id) => {
+					const player = basePlayers[id];
+					return {
+						label: player.character_name,
+						value: id,
+						// An entity for BasicEntity and Avatar
+						avatar: {
+							name: player.character_name || "",
+							img: player.storage_avatar || player.avatar,
+							entityType: "player",
+						},
+					};
+				});
 		},
 		/**
 		 * The caster player's Concentration { key, for }, or undefined

@@ -11,8 +11,20 @@
 			map-options
 			filled
 			square
-			dense
-		/>
+		>
+			<template #option="{ itemProps, itemEvents, opt }">
+				<q-item v-bind="itemProps" v-on="itemEvents">
+					<q-item-section>
+						<!-- With the color label and avatar, as in Select Actor -->
+						<BasicEntity v-if="opt.avatar" :entity="opt.avatar" />
+						<template v-else>{{ opt.label }}</template>
+					</q-item-section>
+				</q-item>
+			</template>
+			<template v-if="casterAvatar" #prepend>
+				<Avatar :entity="casterAvatar" :icons="false" :size="32" />
+			</template>
+		</q-select>
 
 		<!-- Exhaustion level -->
 		<q-select
@@ -26,7 +38,6 @@
 			map-options
 			filled
 			square
-			dense
 		/>
 
 		<!-- Choices -->
@@ -51,7 +62,6 @@
 				class="mb-2"
 				filled
 				square
-				dense
 			/>
 			<q-select
 				v-else
@@ -67,7 +77,6 @@
 				map-options
 				filled
 				square
-				dense
 			/>
 		</template>
 
@@ -75,7 +84,6 @@
 		<ApplicationDuration
 			v-model="duration"
 			:conditions="conditions"
-			dense
 			@valid="durationValid = $event"
 		>
 			<!-- The caster's Concentration -->
@@ -117,15 +125,6 @@
 				class="mb-2 d-block"
 			/>
 		</ApplicationDuration>
-
-		<div class="d-flex justify-content-end gap-1">
-			<!-- type="button": the form can be inside another form (a bonus drawer, effects 12) -->
-			<button type="button" class="btn btn-sm bg-neutral-5" @click="$emit('cancel')">Cancel</button>
-			<button type="button" class="btn btn-sm" :disabled="!valid" @click="apply">
-				<i aria-hidden="true" class="fas fa-plus" />
-				{{ plan.action === "replace" ? "Replace and apply" : "Apply" }}
-			</button>
-		</div>
 	</div>
 </template>
 
@@ -134,10 +133,20 @@ import { getRequiredChoices, concentrationPlan, storedChoice, validChoice } from
 import { choiceField } from "src/components/hk-components/hk-effects-form/fieldControls";
 import ApplicationDuration from "src/components/hk-components/hk-effects-form/ApplicationDuration.vue";
 import ChosenRollInput from "src/components/hk-components/hk-effects-form/ChosenRollInput.vue";
+import Avatar from "src/components/combat/entities/Avatar.vue";
+import BasicEntity from "src/components/combat/entities/BasicEntity.vue";
 
+/**
+ * The application form of an effect. It has no buttons: the modal it's shown in renders Cancel
+ * and Apply, and calls apply().
+ *
+ * @emits status ({ valid, replace }) whether the form can be applied, and whether applying
+ * replaces the caster's Concentration ("Replace and apply")
+ * @emits apply (application)
+ */
 export default {
 	name: "ApplyEffect",
-	components: { ApplicationDuration, ChosenRollInput },
+	components: { ApplicationDuration, ChosenRollInput, Avatar, BasicEntity },
 	props: {
 		definition: {
 			type: Object,
@@ -158,7 +167,7 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
-		// Caster options [{ label, value }], "None" is added
+		// Caster options [{ label, value, avatar }], "None" is added; avatar is an entity for Avatar
 		casters: {
 			type: Array,
 			default: () => [],
@@ -209,6 +218,10 @@ export default {
 		casterOptions() {
 			return [{ label: "None", value: null }, ...this.casters];
 		},
+		// The selected caster's avatar entity, in the select's leading slot
+		casterAvatar() {
+			return this.casters.find(({ value }) => value === this.casterKey)?.avatar;
+		},
 		casterName() {
 			return this.casters.find(({ value }) => value === this.casterKey)?.label || "the caster";
 		},
@@ -250,10 +263,20 @@ export default {
 			if (!this.durationValid) return false;
 			return this.requiredChoices.every(({ kind }) => this.choiceValid(kind));
 		},
+		// For the modal's footer
+		status() {
+			return { valid: this.valid, replace: this.plan.action === "replace" };
+		},
 	},
 	watch: {
 		defaultLevel(level) {
 			this.level = level;
+		},
+		status: {
+			handler(status) {
+				this.$emit("status", status);
+			},
+			immediate: true,
 		},
 	},
 	methods: {
@@ -301,9 +324,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.apply-effect {
-	padding: 10px 0;
-}
 .concentration-note {
 	font-size: 13px;
 	line-height: 18px;

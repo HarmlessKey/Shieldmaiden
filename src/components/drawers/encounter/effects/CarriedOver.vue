@@ -1,5 +1,5 @@
 <template>
-	<div class="pb-5">
+	<div>
 		<h2>Carried-over effects</h2>
 		<p class="neutral-2">
 			These effects were applied in an earlier encounter, and their caster or Concentration isn't

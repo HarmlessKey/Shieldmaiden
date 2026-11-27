@@ -30,7 +30,8 @@ export const applyEffectMixin = {
 			return this.turnEntityKey;
 		},
 		/**
-		 * Caster options: the entities in initiative order, then the rest
+		 * Caster options: the entities in initiative order, then the rest, with the entity for
+		 * its avatar
 		 */
 		casters() {
 			const keys = _.uniq([...(this.turn_order || []), ...Object.keys(this.entities)]).filter(
@@ -39,6 +40,7 @@ export const applyEffectMixin = {
 			return keys.map((key) => ({
 				label: (this.entities[key].name || key).capitalizeEach(),
 				value: key,
+				avatar: this.entities[key],
 			}));
 		},
 	},

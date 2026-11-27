@@ -76,30 +76,6 @@
 								<q-tooltip anchor="top middle" self="center middle">
 									Apply (shift+click: until removed)
 								</q-tooltip>
-								<q-menu
-									:value="applying === entry.id"
-									:dark="$store.getters.theme === 'dark'"
-									anchor="bottom right"
-									self="top right"
-									no-parent-event
-									square
-									@input="applying = $event ? entry.id : undefined"
-								>
-									<div class="apply-menu">
-										<ApplyEffect
-											:definition="definitionOf(entry) || { name: entry.name }"
-											:conditions="conditions"
-											:default-level="defaultLevel"
-											:effect="{ source: entry.source, source_key: entry.sourceKey, name: entry.name }"
-											:casters="casters"
-											:default-caster="defaultCaster"
-											:caster-concentration="casterConcentration"
-											:preset-choices="presetChoices(entry)"
-											@apply="apply(entry, $event)"
-											@cancel="applying = undefined"
-										/>
-									</div>
-								</q-menu>
 							</button>
 						</div>
 					</q-item-section>
@@ -122,6 +98,49 @@
 			:direction-links="true"
 			:boundary-links="true"
 		/>
+
+		<!-- The apply form; persistent: only the close button, Cancel or Apply close it -->
+		<hk-dialog
+			:value="applyOpen"
+			persistent
+			card-class="apply-effect-modal"
+			@input="!$event && cancelApply()"
+		>
+			<template v-if="applying" #header>
+				<span class="d-flex items-center truncate">
+					<i
+						v-if="applying.isCondition"
+						aria-hidden="true"
+						:class="`hki-${applying.sourceKey}`"
+						class="icon mr-2"
+					/>
+					<span class="truncate">{{ applying.name }}</span>
+				</span>
+			</template>
+			<ApplyEffect
+				v-if="applying"
+				ref="applyForm"
+				:definition="definitionOf(applying) || { name: applying.name }"
+				:conditions="conditions"
+				:default-level="defaultLevel"
+				:effect="{ source: applying.source, source_key: applying.sourceKey, name: applying.name }"
+				:casters="casters"
+				:default-caster="defaultCaster"
+				:caster-concentration="casterConcentration"
+				:preset-choices="presetChoices(applying)"
+				@status="applyStatus = $event"
+				@apply="apply(applying, $event)"
+			/>
+			<template #footer>
+				<div class="d-flex justify-content-end gap-1">
+					<button type="button" class="btn bg-neutral-5" @click="cancelApply">Cancel</button>
+					<button type="button" class="btn" :disabled="!applyStatus.valid" @click="$refs.applyForm.apply()">
+						<i aria-hidden="true" class="fas fa-plus" />
+						{{ applyStatus.replace ? "Replace and apply" : "Apply" }}
+					</button>
+				</div>
+			</template>
+		</hk-dialog>
 	</div>
 </template>
 
@@ -135,7 +154,8 @@ const PAGE_SIZE = 10;
 
 /**
  * A list of effects to apply, the same in every drawer (effects 12): each entry expands to its
- * details, the apply button opens the apply form in a popover, shift+click applies until removed.
+ * details, the apply button opens the apply form in a persistent modal (the effect's name in the
+ * header, Cancel and Apply in the footer, a scrolling body), shift+click applies until removed.
  * A tab per group when there are several, 10 entries per page. The drawer applies and removes.
  *
  * Groups: [{ name, entries: [{ id, source, sourceKey, name, isCondition }], notice, paginate }], without
@@ -215,8 +235,11 @@ export default {
 	data() {
 		return {
 			expanded: undefined,
-			// Entry whose apply popover is open
+			// Entry in the apply modal, kept while the modal fades out
 			applying: undefined,
+			applyOpen: false,
+			// The form's { valid, replace }, for the modal's footer
+			applyStatus: { valid: false, replace: false },
 			loading: undefined,
 			// The selected group's name
 			tab: undefined,
@@ -279,23 +302,32 @@ export default {
 			if (open) await this.load(entry);
 		},
 		/**
-		 * Opens the apply popover, shift+click applies until removed
+		 * Opens the apply modal, shift+click applies until removed
 		 */
 		async onApplyClick(entry, event) {
 			if (this.disabled) return;
 			await this.load(entry);
 			if (event.shiftKey) this.quickApply(entry);
-			else this.applying = entry.id;
+			else this.openApply(entry);
+		},
+		openApply(entry) {
+			this.applying = entry;
+			this.applyStatus = { valid: false, replace: false };
+			this.applyOpen = true;
+		},
+		// Closes the modal; the entry is kept so the form doesn't empty while it fades out
+		cancelApply() {
+			this.applyOpen = false;
 		},
 		/**
-		 * Applies until removed, or opens the popover when the effect needs choices that aren't
+		 * Applies until removed, or opens the modal when the effect needs choices that aren't
 		 * preset. Exhaustion gets the default level.
 		 */
 		quickApply(entry) {
 			const preset = this.presetChoices(entry) || {};
 			const required = getRequiredChoices(this.definitionOf(entry));
 			if (required.some(({ kind }) => preset[kind] === undefined)) {
-				this.applying = entry.id;
+				this.openApply(entry);
 				return;
 			}
 			const application = { duration: { type: "cancelled" } };
@@ -306,7 +338,7 @@ export default {
 			this.apply(entry, application);
 		},
 		apply(entry, application) {
-			this.applying = undefined;
+			this.cancelApply();
 			this.$emit("apply", entry, application);
 		},
 	},
@@ -358,11 +390,30 @@ export default {
 		}
 	}
 }
-.apply-menu {
-	width: 300px;
-	padding: 0 10px;
-}
 .pagination {
 	margin-top: 10px;
+}
+</style>
+
+<style lang="scss">
+// The apply modal is teleported out of the list, so this style can't be scoped.
+// Only the body scrolls: the header with the effect's name and the footer stay in view.
+.q-dialog__inner .hk-card.apply-effect-modal {
+	margin-top: 0;
+	max-height: calc(100vh - 48px);
+
+	> .card-header,
+	> .card-footer {
+		flex: none;
+	}
+	> .card-body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	.card-header .icon {
+		color: $neutral-3;
+		font-size: 23px;
+	}
 }
 </style>

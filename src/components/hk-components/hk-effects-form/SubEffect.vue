@@ -205,7 +205,7 @@ import {
 	fieldsToClear,
 	rollKeysToClear,
 	showsField,
-	sub_effect_configurations,
+	subEffectConfigurations,
 } from "./fieldControls";
 import { choiceKinds } from "src/utils/effectFunctions";
 import {
@@ -217,7 +217,7 @@ import {
 	choice_kinds,
 } from "src/utils/effectsConstants";
 
-const WIDE_FIELDS = ["value", "roll", "duration", "reroll_bonus", "effect", "effects"];
+const WIDE_FIELDS = ["value", "roll", "duration", "reroll_bonus", "effect", "effects", "check"];
 
 /** One sub-effect ($defs/sub_effect), edited in place */
 export default {
@@ -243,7 +243,6 @@ export default {
 			frequencies,
 			targets,
 			choice_kinds,
-			configurations: sub_effect_configurations,
 			// Configurations selected that have no value yet
 			opened: [],
 		};
@@ -251,6 +250,10 @@ export default {
 	computed: {
 		typeEntry() {
 			return effect_types[this.value.type];
+		},
+		// The type's configurations (a Duplicates sub-effect has no trigger)
+		configurations() {
+			return subEffectConfigurations(this.value.type);
 		},
 		subTypeOptions() {
 			const allowed = this.typeEntry ? this.typeEntry.sub_types : [];

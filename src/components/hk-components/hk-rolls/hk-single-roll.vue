@@ -109,6 +109,74 @@
 									get_step('run', 'to-hit', 'monster') ? completeStep({ tutorial: 'run' }) : null
 								"
 							/>
+							<!-- The target's duplicates (Mirror Image): the check, its dice and outcome -->
+							<div v-if="duplicates[action_index]" class="duplicates-check mb-3">
+								<template v-if="duplicates[action_index].skipped">
+									<div class="neutral-2">
+										{{ duplicates[action_index].name }} doesn't work:
+										{{ duplicates[action_index].reason }}
+									</div>
+									<button
+										class="btn btn-sm btn-clear mt-1"
+										@click="checkDuplicatesAnyway(action_index)"
+									>
+										Check anyway
+									</button>
+								</template>
+								<template v-else>
+									<div class="mb-1">
+										<b>{{ duplicates[action_index].name }}</b>
+										<span class="neutral-2">
+											· {{ duplicates[action_index].left }}
+											{{ duplicates[action_index].left === 1 ? "duplicate" : "duplicates" }} left
+										</span>
+									</div>
+									<hk-select
+										:value="duplicates[action_index].outcome"
+										:options="duplicateOptions(duplicates[action_index])"
+										:display-value="duplicates[action_index].outcome ? undefined : 'Roll or choose'"
+										dense
+										emit-value
+										map-options
+										@input="setDuplicateOutcome(action_index, $event)"
+									>
+										<!-- 2014: the duplicate's own AC -->
+										<template v-if="duplicates[action_index].ac !== undefined" #prepend>
+											<div class="duplicates-check__ac">
+												<i aria-hidden="true" class="fas fa-shield" />
+												<span class="ac">{{ duplicates[action_index].ac }}</span>
+												<q-tooltip anchor="top middle" self="bottom middle">
+													Duplicate AC
+												</q-tooltip>
+											</div>
+										</template>
+										<!-- The roll button; once rolled it shows the result, and a click rerolls -->
+										<template #append>
+											<hk-roll
+												:tooltip="duplicateRollButtonTooltip(duplicates[action_index])"
+												@roll="rollDuplicates(action_index)"
+											>
+												<span
+													v-if="duplicates[action_index].dice?.length"
+													class="duplicates-check__result"
+													:class="duplicateRollSucceeded(duplicates[action_index]) ? 'green' : 'red'"
+												>
+													<i
+														v-if="duplicates[action_index].when === 'hit'"
+														aria-hidden="true"
+														:class="
+															duplicateRollSucceeded(duplicates[action_index])
+																? 'fas fa-check'
+																: 'fas fa-times'
+														"
+													/>
+													<template v-else>{{ duplicates[action_index].dice[0] }}</template>
+												</span>
+											</hk-roll>
+										</template>
+									</hk-select>
+								</template>
+							</div>
 						</template>
 
 						<!-- SAVING THROW -->
@@ -243,7 +311,13 @@
 										/>
 									</div>
 								</q-item-section>
-								<q-item-section avatar :class="action.type === 'healing' ? 'green' : 'red'">
+								<q-item-section
+									avatar
+									:class="[
+										action.type === 'healing' ? 'green' : 'red',
+										{ 'duplicate-struck': goesToDuplicate(action_index) },
+									]"
+								>
 									<q-item-label>
 										<strong
 											><hk-animated-integer :value="totalRollValue(action, action_index, rolled)"
@@ -314,7 +388,10 @@
 								<div v-if="savingThrowResult[action_index] === 'save'" class="mt-3">
 									Successful saving throw: <b>{{ missSaveEffect(rolled.missSave, "text") }}</b>
 								</div>
-								<div v-if="hitOrMiss[action_index] === 'miss'" class="mt-3">
+								<div v-if="goesToDuplicate(action_index)" class="mt-3">
+									{{ duplicateOutcomeText(action_index) }}: <b>no damage to the creature</b>
+								</div>
+								<div v-else-if="hitOrMiss[action_index] === 'miss'" class="mt-3">
 									Missed attack: <b>{{ missSaveEffect(rolled.missSave, "text") }}</b>
 								</div>
 								<template v-for="({ name, modifier }, key) in defenses">
@@ -346,8 +423,9 @@
 											</q-tooltip></span
 										></template
 									>)
+									<span v-if="goesToDuplicate(action_index)"> {{ duplicateOutcomeText(action_index) }}</span>
 									<span
-										v-if="
+										v-else-if="
 											savingThrowResult[action_index] === 'save' ||
 											hitOrMiss[action_index] === 'miss'
 										"
@@ -384,7 +462,7 @@
 									v-if="
 										rolled.special?.length &&
 										(savingThrowResult[action_index] === 'fail' ||
-											hitOrMiss[action_index] === 'hit')
+											creatureHitOrMiss[action_index] === 'hit')
 									"
 									class="mt-3"
 								>
@@ -683,6 +761,12 @@ import {
 	storedChoice,
 	validChoice,
 	getSrdDefinitions,
+	targetDuplicates,
+	duplicateCheck,
+	duplicatesMinRoll,
+	duplicatesWorkAgainst,
+	formulaVars,
+	resolveAmount,
 } from "src/utils/effectFunctions";
 import { action_outcomes, outcomesFor } from "src/utils/effectsConstants";
 
@@ -735,6 +819,9 @@ export default {
 			rolledSaves: {},
 			saveNotes: {},
 			hitOrMiss: {},
+			// The duplicate check per attack against a target with duplicates (Mirror Image):
+			// { name, effectKey, left, when, dice, min, ac, outcome, rolled, manual, forced, skipped, reason }
+			duplicates: {},
 			// Per linked effect (key "<action>:<outcome>:<link>"): { checked, choices, duration, durationValid }
 			linkForms: {},
 			// Custom effect definitions of the links, by key; false when not found
@@ -805,8 +892,19 @@ export default {
 			return undefined; // Default = undefined = roll twice
 		},
 		allMiss() {
-			if (Object.values(this.hitOrMiss).length === 0) return false;
-			return Object.values(this.hitOrMiss).every((value) => value === "miss");
+			if (Object.values(this.creatureHitOrMiss).length === 0) return false;
+			return Object.values(this.creatureHitOrMiss).every((value) => value === "miss");
+		},
+		/**
+		 * Hit or miss per attack for the creature itself: an attack that goes to a duplicate
+		 * (Mirror Image) doesn't hit it
+		 */
+		creatureHitOrMiss() {
+			const result = { ...this.hitOrMiss };
+			for (const index of Object.keys(result)) {
+				if (this.goesToDuplicate(index)) result[index] = "miss";
+			}
+			return result;
 		},
 		/**
 		 * The target's damage modifiers, with the attacker as the other party (Uncanny Dodge)
@@ -871,8 +969,18 @@ export default {
 			return this.linksToApply.some(({ linked }) => !!this.linkMissing(linked));
 		},
 	},
+	watch: {
+		// A hit decides the 2024 check, and the count left for the following attacks
+		hitOrMiss: {
+			deep: true,
+			handler() {
+				this.checkDuplicates();
+			},
+		},
+	},
 	mounted() {
 		this.checkHitOrMiss();
+		this.checkDuplicates();
 		this.loadLinkDefinitions();
 	},
 	methods: {
@@ -903,7 +1011,8 @@ export default {
 					});
 				};
 
-				if (action.toHit && this.hitOrMiss[index] === "hit") {
+				// A hit on a duplicate doesn't hit the creature: no hit triggers
+				if (action.toHit && this.creatureHitOrMiss[index] === "hit") {
 					fire("on_hit", attackerKey, targetKey);
 					// Its hit-taken damage (Hex) was rolled with the attack: no prompt for it
 					fire("on_hit_taken", targetKey, attackerKey, { fromAttackRoll: true });
@@ -934,6 +1043,143 @@ export default {
 					}
 				}
 			});
+		},
+		/**
+		 * Makes the duplicate check of every attack against a target with duplicates (Mirror
+		 * Image), in action order, each with the duplicates left after the earlier ones. Dice
+		 * already rolled for an attack are kept; the DM's outcome (manual) and "Check anyway"
+		 * (forced) stay. Saving throws and damage without an attack roll aren't checked.
+		 */
+		checkDuplicates() {
+			const targetKey = this.roll.target?.key;
+			const entities = this.$store.getters.entities || {};
+			const definitionOf = (instance) => this.$store.getters.effect_definition?.(instance);
+			const found = targetKey && entities[targetKey] ? targetDuplicates(entities[targetKey], targetKey, definitionOf) : null;
+			if (!found) {
+				this.duplicates = {};
+				return;
+			}
+			const { effectKey, instance, definition, sub_effect } = found;
+			const name = (definition.name || instance.name || "Duplicates").capitalize();
+			const target = this.effectiveTarget();
+			const ac = sub_effect.ac ? resolveAmount(sub_effect.ac, formulaVars(target)).value : undefined;
+			const works = duplicatesWorkAgainst({
+				sub_effect,
+				holderKey: targetKey,
+				instance,
+				attackerKey: this.roll.current?.key,
+				entities,
+				definitionOf,
+			});
+
+			let left = found.left;
+			const result = {};
+			this.roll.actions.forEach((action, index) => {
+				if (!action.toHit) return;
+				const previous = this.duplicates[index] || {};
+				const base = { name, effectKey, left, manual: previous.manual, forced: previous.forced };
+				// No duplicates left after the earlier attacks: no check
+				if (left < 1) return;
+				if (!works.works && !previous.forced) {
+					result[index] = { ...base, skipped: true, reason: works.reason, outcome: "creature" };
+					return;
+				}
+				// 2024: only a hit on the creature is checked
+				if (sub_effect.check?.when === "hit" && this.hitOrMiss[index] !== "hit") return;
+
+				// The check is rolled with the roll button; before that only the DM's choice counts
+				const attack = { total: action.toHit.total, natural: this.naturalOf(action.toHit) };
+				const acValue = Number.isFinite(ac) ? ac : undefined;
+				let check = {
+					when: sub_effect.check?.when === "hit" ? "hit" : "targeted",
+					sides: parseInt(sub_effect.check?.dice_type) || 20,
+					min: duplicatesMinRoll(sub_effect.check, left),
+					ac: acValue,
+					dice: [],
+				};
+				if (previous.dice?.length) {
+					const stored = [...previous.dice];
+					check = duplicateCheck({
+						sub_effect,
+						left,
+						attack,
+						ac: acValue,
+						random: (sides) => (stored.length ? stored.shift() : Math.floor(Math.random() * sides) + 1),
+					});
+				}
+				const outcome = previous.manual || (check.dice.length ? check.outcome : undefined);
+				result[index] = { ...base, ...check, outcome };
+				if (outcome === "duplicate_hit") left--;
+			});
+			this.duplicates = result;
+		},
+		/**
+		 * Rolls an attack's duplicate check (the roll button): the outcome follows the dice, the
+		 * DM's earlier choice is dropped
+		 */
+		rollDuplicates(index) {
+			const check = this.duplicates[index];
+			if (!check) return;
+			const count = check.when === "hit" ? check.left : 1;
+			const dice = Array.from({ length: count }, () => Math.floor(Math.random() * check.sides) + 1);
+			this.$set(this.duplicates, index, { ...check, dice, manual: undefined });
+			this.checkDuplicates();
+		},
+		/**
+		 * Tooltip of a rolled 2024 check: the dice and the minimum
+		 */
+		duplicateRollTooltip({ dice = [], sides, min }) {
+			return `Rolled ${dice.join(", ")} on ${dice.length} d${sides}, needed ${min ?? "–"}`;
+		},
+		/**
+		 * The roll button's tooltip: what it rolls, or the rolled result and that a click rerolls
+		 */
+		duplicateRollButtonTooltip(check) {
+			if (!check.dice?.length) return `Roll for ${check.name}`;
+			const result =
+				check.when === "hit"
+					? this.duplicateRollTooltip(check)
+					: `Rolled ${check.dice[0]}, needed ${check.min ?? "–"} on the d${check.sides}`;
+			return `${result}. Click to reroll`;
+		},
+		/**
+		 * Whether a rolled check reached its minimum (any die)
+		 */
+		duplicateRollSucceeded({ dice = [], min }) {
+			return min !== undefined && dice.some((die) => die >= min);
+		},
+		/**
+		 * The DM changes the outcome of an attack's duplicate check; the following attacks are
+		 * checked again with the duplicates left
+		 */
+		setDuplicateOutcome(index, outcome) {
+			this.$set(this.duplicates, index, { ...this.duplicates[index], manual: outcome, outcome });
+			this.checkDuplicates();
+		},
+		/**
+		 * The check was skipped (Blindsight, Truesight, Blinded): make it anyway
+		 */
+		checkDuplicatesAnyway(index) {
+			this.$set(this.duplicates, index, { ...this.duplicates[index], forced: true, skipped: false });
+			this.checkDuplicates();
+		},
+		/**
+		 * Whether an attack goes to a duplicate instead of the creature (hit or missed)
+		 */
+		goesToDuplicate(index) {
+			const check = this.duplicates[index];
+			return !!check && !check.skipped && !!check.outcome && check.outcome !== "creature";
+		},
+		duplicateOptions({ when, ac }) {
+			const options = [{ label: "Hits a duplicate", value: "duplicate_hit" }];
+			if (when === "targeted" && ac !== undefined) {
+				options.push({ label: "Misses a duplicate", value: "duplicate_miss" });
+			}
+			options.push({ label: "Goes to the creature", value: "creature" });
+			return options;
+		},
+		duplicateOutcomeText(index) {
+			return this.duplicates[index]?.outcome === "duplicate_miss" ? "Misses a duplicate" : "Hits a duplicate";
 		},
 		/**
 		 * Whether an attack is a critical hit: a natural 20 or a natural roll in an effect's crit
@@ -1071,9 +1317,13 @@ export default {
 						actions: this.roll.actions,
 						index: action_index,
 						outcome,
-						hitOrMiss: this.hitOrMiss,
+						hitOrMiss: this.creatureHitOrMiss,
 						saves: this.savingThrowResult,
 					}),
+					// An attack that goes to a duplicate didn't target the creature: no hit or miss effects
+					...(this.goesToDuplicate(action_index)
+						? { applies: false, label: this.duplicateOutcomeText(action_index) }
+						: {}),
 				}))
 			);
 		},
@@ -1285,8 +1535,8 @@ export default {
 					type: action.type,
 				};
 				if (action.toHit) {
-					new_action.hitOrMiss = this.hitOrMiss[index];
-					if (this.isCrit(action, index)) new_action.crit = true;
+					new_action.hitOrMiss = this.creatureHitOrMiss[index];
+					if (this.isCrit(action, index) && !this.goesToDuplicate(index)) new_action.crit = true;
 				}
 				if (action.type === "save") new_action.savingThrowResult = this.savingThrowResult[index];
 
@@ -1299,7 +1549,7 @@ export default {
 					// Special events | only on a hit or failed save
 					if (
 						rolled.special &&
-						(this.savingThrowResult[index] === "fail" || this.hitOrMiss[index] === "hit")
+						(this.savingThrowResult[index] === "fail" || this.creatureHitOrMiss[index] === "hit")
 					) {
 						for (const event of rolled.special) {
 							const special = {};
@@ -1334,6 +1584,18 @@ export default {
 
 			// The checked linked effects that apply (effects 7)
 			await this.applyLinkedEffects();
+
+			// Each hit on a duplicate destroys one (Mirror Image)
+			const duplicateHits = Object.values(this.duplicates).filter(
+				(check) => !check.skipped && check.outcome === "duplicate_hit"
+			);
+			if (duplicateHits.length) {
+				await this.$store.dispatch("use_duplicates", {
+					key: this.roll.target.key,
+					effectKey: duplicateHits[0].effectKey,
+					count: duplicateHits.length,
+				});
+			}
 
 			// Apply the special events
 			for (const special of specials) {
@@ -1377,6 +1639,8 @@ export default {
 		 * The share of a roll a failed attack or successful save leaves: its missSave
 		 */
 		missSaveFactor(action, action_index, roll) {
+			// An attack that goes to a duplicate deals the creature nothing, not even on a miss
+			if (action.toHit && this.goesToDuplicate(action_index)) return 0;
 			let factor = 1;
 			if (action.type === "save" && this.savingThrowResult[action_index] === "save") {
 				factor = factor * (roll.missSave || 0);
@@ -1705,6 +1969,50 @@ export default {
 		.save-notes {
 			font-size: 12px;
 			line-height: 16px;
+		}
+		.duplicates-check {
+			font-size: 12px;
+			line-height: 16px;
+
+			// The duplicate's AC in a shield, as the target's AC elsewhere
+			&__ac {
+				position: relative;
+				width: 28px;
+				height: 28px;
+				color: $neutral-4;
+
+				i,
+				.ac {
+					position: absolute;
+					top: 50%;
+					transform: translateY(-50%);
+					width: 100%;
+					text-align: center;
+				}
+				i {
+					font-size: 28px;
+				}
+				.ac {
+					font-size: 12px;
+					font-weight: bold;
+					color: $neutral-1;
+				}
+			}
+			// The rolled check, in place of the roll button
+			&__result {
+				min-width: 24px;
+				text-align: center;
+				font-weight: bold;
+				font-size: 15px;
+
+				i {
+					font-size: 15px;
+				}
+			}
+		}
+		.duplicate-struck {
+			text-decoration: line-through;
+			opacity: 0.6;
 		}
 		.toHit {
 			position: relative;

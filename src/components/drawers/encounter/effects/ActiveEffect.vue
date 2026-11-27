@@ -33,6 +33,30 @@
 					<dt>Saves</dt>
 					<dd>{{ saveProgress }}</dd>
 				</template>
+				<!-- Duplicates left (Mirror Image), changed by hand for attacks the roll dialog doesn't see -->
+				<template v-if="duplicates">
+					<dt>Duplicates</dt>
+					<dd class="duplicates">
+						<button
+							v-if="!campaign"
+							class="btn btn-sm btn-square bg-neutral-5"
+							aria-label="One duplicate less"
+							@click="setDuplicates(duplicates.left - 1)"
+						>
+							<i aria-hidden="true" class="fas fa-minus" />
+						</button>
+						<span>{{ duplicates.left }} of {{ duplicates.max }}</span>
+						<button
+							v-if="!campaign"
+							class="btn btn-sm btn-square bg-neutral-5"
+							aria-label="One duplicate more"
+							:disabled="duplicates.left >= duplicates.max"
+							@click="setDuplicates(duplicates.left + 1)"
+						>
+							<i aria-hidden="true" class="fas fa-plus" />
+						</button>
+					</dd>
+				</template>
 			</dl>
 
 			<!-- Copies of this effect from the same caster share a chip; each can be shown and removed -->
@@ -119,6 +143,7 @@ import {
 	chosenRollText,
 	copyKey,
 	describeDuration,
+	duplicatesOf,
 	findSrdDefinition,
 	isCountingDown,
 	isSrdCondition,
@@ -225,6 +250,10 @@ export default {
 				);
 			}
 			return this.customDefinition || undefined;
+		},
+		// { left, max } of an effect with a Duplicates sub-effect (Mirror Image)
+		duplicates() {
+			return duplicatesOf(this.instance, this.definition);
 		},
 		appliedText() {
 			if (this.instance.applied_round) return `Round ${this.instance.applied_round}`;
@@ -353,6 +382,17 @@ export default {
 			});
 		},
 		/**
+		 * Sets the duplicates left of the shown copy; 0 ends the effect
+		 */
+		async setDuplicates(value) {
+			await this.$store.dispatch("set_duplicates", {
+				key: this.data.entityKey,
+				effectKey: this.shownKey,
+				value,
+			});
+			if (!this.instance) this.setDrawer({ show: false });
+		},
+		/**
 		 * Removes one copy, the shown one by default. With other copies left, the newest of them
 		 * is shown; without, the drawer closes.
 		 */
@@ -453,6 +493,11 @@ dl.instance {
 	}
 	dd {
 		margin: 0;
+	}
+	dd.duplicates {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 }
 .copies {

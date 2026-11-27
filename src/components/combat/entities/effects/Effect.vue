@@ -23,6 +23,7 @@
 			<template v-if="effect.type === 'effect'">
 				<div v-if="effect.count > 1" class="neutral-2">{{ effect.count }} copies</div>
 				<div class="neutral-2">{{ effect.duration }}</div>
+				<div v-if="effect.duplicates" class="neutral-2">{{ effect.duplicates }}</div>
 				<div v-if="effect.caster" class="neutral-2">from {{ effect.caster }}</div>
 			</template>
 			<div v-else-if="effect.type === 'reminder' && effect.trigger" class="neutral-2">

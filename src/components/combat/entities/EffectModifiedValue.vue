@@ -28,6 +28,8 @@
 </template>
 
 <script>
+import { speedList } from "src/utils/entityFunctions";
+
 /**
  * A value of an effective entity (store getter effective_entity), marked when effects
  * changed it, with a tooltip listing the effects that did and how.
@@ -41,7 +43,7 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
-		// Field of the entity; "ac" and "speed" follow displayStats (transformed AC, walk speed)
+		// Field of the entity; "ac" and "speed" follow displayStats (transformed AC, shown Speed)
 		field: {
 			type: String,
 			default: undefined,
@@ -89,7 +91,10 @@ export default {
 		},
 		resolvedField() {
 			if (this.field === "ac" && this.entity.transformed) return "transformedAc";
-			if (this.field === "speed" && this.entity.speed === undefined) return "walk_speed";
+			// The Speed shown on the card: walk speed, or the first other Speed without one
+			if (this.field === "speed" && this.entity.speed === undefined) {
+				return speedList(this.entity)[0]?.field || "walk_speed";
+			}
 			return this.field;
 		},
 		isModified() {

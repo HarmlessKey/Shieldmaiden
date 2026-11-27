@@ -20,17 +20,19 @@
 		<div class="stats">
 			<template v-for="(stat, key) of stats">
 				<div v-if="displayStats(full_entity)[key] !== undefined" :key="key">
-					<div class="truncate label value__label">{{ stat.label }}</div>
+					<div class="truncate label value__label">
+						{{ key === "speed" ? shown_speed.label : stat.label }}
+					</div>
 					<div
 						class="value"
 						:class="{ clickable: in_encounter }"
 						:tabindex="in_encounter ? 0 : undefined"
 						:role="in_encounter ? 'button' : undefined"
-						@click="in_encounter && openBonuses(stat.bonus)"
-						@keydown.enter="in_encounter && openBonuses(stat.bonus)"
-						@keydown.space.prevent="in_encounter && openBonuses(stat.bonus)"
+						@click="in_encounter && openStatBonuses(key, stat)"
+						@keydown.enter="in_encounter && openStatBonuses(key, stat)"
+						@keydown.space.prevent="in_encounter && openStatBonuses(key, stat)"
 					>
-						<hk-icon :icon="stat.icon" class="mr-1" />
+						<hk-icon :icon="key === 'speed' ? shown_speed.icon : stat.icon" class="mr-1" />
 						<template v-if="key === 'maxHp'">
 							<hk-animated-integer :value="displayStats(full_entity).curHp" class="ml-1" /> /
 						</template>
@@ -44,6 +46,21 @@
 							:changed="key === 'initiative_modifier' && initiative_plan.changed ? true : undefined"
 						/>
 					</div>
+					<!-- The entity's other Speeds, on hover of the whole Speed column -->
+					<q-tooltip v-if="key === 'speed' && other_speeds.length" anchor="top middle" self="bottom middle">
+						<div v-for="speed in other_speeds" :key="speed.field" class="other-speeds__row">
+							<hk-icon :icon="speed.icon" class="other-speeds__icon" />
+							{{ speed.label }}:
+							<!-- No nested tooltip (empty notes); still marked when effects changed it -->
+							<EffectModifiedValue
+								:entity="full_entity"
+								:field="speed.field"
+								:value="speed.value"
+								:notes="[]"
+							/>
+							ft.
+						</div>
+					</q-tooltip>
 				</div>
 			</template>
 		</div>
@@ -207,11 +224,11 @@
 
 <script>
 import { mapGetters } from "vuex";
-import { abilities, skills } from "src/utils/generalConstants";
+import { abilities, skills, SPEED_TYPES } from "src/utils/generalConstants";
 import { calc_mod, calc_skill_mod } from "src/utils/generalFunctions";
 import { monsterMixin } from "src/mixins/monster.js";
 import { experience } from "src/mixins/experience";
-import { displayStats, skillBonusKey } from "src/utils/entityFunctions";
+import { displayStats, skillBonusKey, speedList } from "src/utils/entityFunctions";
 import { rollPlan } from "src/utils/effectFunctions";
 import Effects from "../effects";
 import Avatar from "../Avatar.vue";
@@ -302,6 +319,23 @@ export default {
 				})),
 			}));
 		},
+		/**
+		 * Speeds in stat block order (speedList): the first is the one shown, walk speed when the
+		 * entity has one; the others are listed on hover
+		 */
+		speeds() {
+			return speedList(this.full_entity);
+		},
+		shown_speed() {
+			return this.speeds[0] || SPEED_TYPES[0];
+		},
+		other_speeds() {
+			return this.speeds.slice(1);
+		},
+		// Bonus keys of the Speed stat: Speed (every Speed) and each specific Speed
+		speed_bonuses() {
+			return [...new Set(["speed", ...this.speeds.map((speed) => speed.bonus)])];
+		},
 		// Bonuses can only be edited for entities in the running encounter
 		in_encounter() {
 			return !!this.$store.getters.entities?.[this.entity.key];
@@ -357,6 +391,14 @@ export default {
 	methods: {
 		calc_mod,
 		displayStats,
+		// The bonuses drawer of a card stat; Speed opens every Speed the entity has
+		openStatBonuses(key, stat) {
+			if (key === "speed" && this.speed_bonuses.length > 1) {
+				this.openBonuses(this.speed_bonuses, "Speed Modifiers");
+			} else {
+				this.openBonuses(stat.bonus);
+			}
+		},
 		openBonuses(stats, title) {
 			this.$store.dispatch("setDrawer", {
 				show: true,
@@ -436,6 +478,17 @@ export default {
 
 	&:hover {
 		background-color: $neutral-4;
+	}
+}
+// The other Speeds, listed on hover of the Speed column
+.other-speeds {
+	&__row {
+		white-space: nowrap;
+	}
+	&__icon {
+		width: 16px;
+		margin-right: 4px;
+		text-align: center;
 	}
 }
 .card-details {

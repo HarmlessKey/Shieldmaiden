@@ -15,6 +15,18 @@ export const editions = Object.freeze([
 
 export const default_edition = "5e";
 
+/**
+ * Speed types of an entity, in stat block order (walk first).
+ * bonus: manual bonus key (BONUS_LABELS); walk speed bonuses go through "speed"
+ */
+export const SPEED_TYPES = Object.freeze([
+	{ type: "walk", field: "walk_speed", bonus: "speed", label: "Walk Speed", icon: "fas fa-running" },
+	{ type: "swim", field: "swim_speed", bonus: "swim_speed", label: "Swim Speed", icon: "fas fa-swimmer" },
+	{ type: "fly", field: "fly_speed", bonus: "fly_speed", label: "Fly Speed", icon: "fas fa-dove" },
+	{ type: "burrow", field: "burrow_speed", bonus: "burrow_speed", label: "Burrow Speed", icon: "fas fa-shovel" },
+	{ type: "climb", field: "climb_speed", bonus: "climb_speed", label: "Climb Speed", icon: "fas fa-mountain" },
+]);
+
 /** How long a snotify notification is shown, in milliseconds (snotify's default is SHORT) */
 export const NOTIFY_DURATION = Object.freeze({
 	SHORT: 2000,

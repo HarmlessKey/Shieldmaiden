@@ -11,7 +11,7 @@ export function displayStats(entity) {
 	const initiative = entity.initiative_modifier;
 
 	const stats = {
-		speed: entity.speed || entity.walk_speed,
+		speed: speedList(entity)[0]?.value,
 		initiative_modifier: initiative > 0 ? `+${initiative}` : initiative,
 	};
 	if (entity.transformed) {
@@ -27,7 +27,32 @@ export function displayStats(entity) {
 	return stats;
 }
 
-import { abilities, skills } from "src/utils/generalConstants.js";
+import { abilities, skills, SPEED_TYPES } from "src/utils/generalConstants.js";
+
+/**
+ * Speeds of an entity in stat block order (walk, swim, fly, burrow, climb), each
+ * { type, field, bonus, label, icon, value }.
+ * Players and old-format NPCs have a single `speed` (a number or text), listed as walk speed.
+ * A Speed counts when it has a value before effects (entity.stored), so a Grappled entity
+ * keeps its Speeds at 0.
+ *
+ * @param {object} entity Effective entity (store getter effective_entity)
+ * @returns {object[]}
+ */
+export function speedList(entity) {
+	if (!entity) return [];
+	const stored = entity.stored || {};
+	const has = (field) => !!entity[field] || !!stored[field];
+
+	if (entity.speed !== undefined && entity.speed !== null && entity.speed !== "") {
+		if (!has("speed")) return [];
+		return [{ ...SPEED_TYPES[0], field: "speed", value: entity.speed }];
+	}
+	return SPEED_TYPES.filter(({ field }) => has(field)).map((speed) => ({
+		...speed,
+		value: entity[speed.field],
+	}));
+}
 
 /**
  * Manual bonus key of a skill: "skill_" + the skill in lower case with spaces as underscores

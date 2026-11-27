@@ -48,7 +48,10 @@ shows its description and what it does, as in the Effects drawer.
   - **Armor Class Minimum** and **Fly Speed** ask for a number. **Hit Point Maximum
     Reduction** asks for a roll (dice like 1d10, a fixed number, or both), rolled once when
     applied. **Damage Over Time** asks for a damage type and a roll, rolled at the start of each
-    of the creature's turns.
+    of the creature's turns. **Healing Over Time** is the same for healing: it asks for a roll
+    (a monster's Regeneration links it with its amount, like 10 Hit Points), rolled at the start
+    of each of the creature's turns. Conditions on it, such as "if it has at least 1 Hit Point"
+    or not working after Fire damage, stay in the trait's description for you to apply.
   - **Speed Halved**, **No Reactions**, **No Healing** (can't regain Hit Points: healing is
     blocked, with a notification) and **Magic Resistance** (Advantage on saves against spells
     and magical effects) need no choice.

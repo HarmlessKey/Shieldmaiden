@@ -44,6 +44,8 @@ For monster actions and traits:
 - `no-reactions` "No Reactions": `restrict` Reactions (no choice)
 - `damage-over-time` "Damage Over Time": `damage` on `start_turn_target` → damage type, roll
   (rolled every turn)
+- `healing-over-time` "Healing Over Time": `healing` on `start_turn_target` → roll (rolled every
+  turn; a monster's Regeneration links it with its amount)
 - `magic-resistance` "Magic Resistance": Advantage on saving throws whose source is magical
   (no choice)
 
@@ -76,6 +78,14 @@ Defenses:
 #### Scenario: Damage over time rolls every turn
 - **WHEN** Damage Over Time is applied with damage type fire and roll 2d6
 - **THEN** the creature's start-of-turn prompt rolls 2d6 fire each turn
+
+#### Scenario: Regeneration as healing over time
+- **WHEN** an oni's Regeneration trait links Healing Over Time with `choices: { roll: { fixed_val: 10 } }`
+- **THEN** at the start of each of the oni's turns, the prompt offers Roll, which opens the roll dialog with 10 healing for the oni
+
+#### Scenario: Rolled healing
+- **WHEN** Healing Over Time is applied with roll 2d6
+- **THEN** the creature's start-of-turn prompt rolls 2d6 healing each turn
 
 ### Requirement: No Healing blocks regaining hit points
 

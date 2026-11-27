@@ -96,8 +96,10 @@ A helper `duplicatesOf(instance, definition)` returns `{ sub_effect, left, max }
 
 `hk-single-roll.vue` keeps a `duplicates[index]` next to `hitOrMiss[index]`, filled in
 `checkHitOrMiss` in action order with a running `left`. The duplicate AC is evaluated with
-the target's formula variables. The outcome toggle sets `duplicates[index].outcome`, and the
-running count is recomputed for the following attacks when the DM changes one.
+the target's formula variables. The check isn't rolled on its own: a roll button next to the
+outcome select rolls it (`rollDuplicates`) and selects the outcome the dice give. The select
+sets `duplicates[index].outcome` with or without a roll, and the running count is recomputed
+for the following attacks when the DM changes one.
 
 An action whose outcome isn't `creature` is treated as not hitting the creature:
 - its `hitOrMiss` is `"miss"` for the creature (so no damage, no hit triggers)

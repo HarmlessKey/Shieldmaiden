@@ -64,9 +64,13 @@ attack in the dialog:
 - **`hit`**: when the attack hits the creature, a die is rolled per duplicate left. When one
   reaches the minimum, a duplicate is hit instead of the creature.
 
-The dialog SHALL show the dice, the minimum, the duplicate's AC when it has one, and the
-outcome ("hits a duplicate", "misses a duplicate" or "goes to the creature"). The DM SHALL be
-able to change the outcome, as with Hit and Miss.
+Per attack, the dialog SHALL show the effect's name and the duplicates left, an outcome select
+("hits a duplicate", "misses a duplicate" or "goes to the creature") with the duplicate's AC in
+a shield when it has one, and a roll button next to it, as for saving throws. Rolling SHALL
+replace the button with the result (the d20 in green or red, or for a die per duplicate a check
+or cross with the dice and the minimum in its tooltip) and select the outcome it gives. The DM
+SHALL be able to choose or change the outcome in the select, rolled or not. Until an outcome
+is chosen, the attack is resolved against the creature.
 
 The attacks in one dialog SHALL be checked in order, each with the duplicates left after the
 earlier ones. A target with several effects with duplicates SHALL use the one with the most
@@ -74,7 +78,7 @@ duplicates left. Saving throws and damage without an attack roll SHALL NOT be ch
 
 #### Scenario: 2014, the duplicate is targeted and hit
 - **WHEN** a goblin attacks a wizard with 3 duplicates and Dex modifier +2, the d20 rolls 9 and the attack total is 13
-- **THEN** the dialog shows "d20 = 9 (needs 6)", the attack goes to a duplicate with AC 12, and it hits the duplicate
+- **THEN** after the DM rolls, the dialog shows a green 9 (needed 6) and the duplicate's AC 12, and "Hits a duplicate" is selected
 
 #### Scenario: 2014, the duplicate is missed
 - **WHEN** the attack goes to a duplicate with AC 12 and its total is 10
@@ -86,7 +90,7 @@ duplicates left. Saving throws and damage without an attack roll SHALL NOT be ch
 
 #### Scenario: 2024, a hit goes to a duplicate
 - **WHEN** a goblin hits a 2024 wizard with 2 duplicates and the d6s roll 1 and 4
-- **THEN** the dialog shows "d6: 1, 4 (needs 3)" and a duplicate is hit instead of the wizard
+- **THEN** after the DM rolls, the dialog shows a check whose tooltip names the dice 1 and 4 and the minimum 3, and a duplicate is hit instead of the wizard
 
 #### Scenario: 2024, a miss rolls nothing
 - **WHEN** the goblin's attack misses the 2024 wizard

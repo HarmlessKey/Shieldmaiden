@@ -123,32 +123,70 @@
 										Check anyway
 									</button>
 								</template>
-								<div v-else-if="duplicates[action_index].rolled" class="mb-1">
-									<b>{{ duplicates[action_index].name }}</b>
-									<span class="neutral-2"> ({{ duplicates[action_index].left }} left)</span>
-									Rolled
-									<template v-for="(die, die_index) in duplicates[action_index].dice"
-										><template v-if="die_index">, </template
-										><b
-											:key="`duplicate-die-${die_index}`"
-											:class="duplicates[action_index].min !== undefined && die >= duplicates[action_index].min ? 'green' : 'red'"
-											>{{ die }}</b
-										></template
-									>
-									needed {{ duplicates[action_index].min !== undefined ? duplicates[action_index].min : "–" }}
-									<span v-if="duplicates[action_index].ac !== undefined" class="neutral-2">
-										· duplicate AC {{ duplicates[action_index].ac }}
-									</span>
-								</div>
-								<hk-select
-									v-if="duplicates[action_index].rolled"
-									:value="duplicates[action_index].outcome"
-									:options="duplicateOptions(duplicates[action_index])"
-									dense
-									emit-value
-									map-options
-									@input="setDuplicateOutcome(action_index, $event)"
-								/>
+								<template v-else>
+									<div class="mb-1">
+										<b>{{ duplicates[action_index].name }}</b>
+										<span class="neutral-2">
+											· {{ duplicates[action_index].left }}
+											{{ duplicates[action_index].left === 1 ? "duplicate" : "duplicates" }} left
+										</span>
+									</div>
+									<div class="d-flex gap-1 items-center">
+										<hk-select
+											:value="duplicates[action_index].outcome"
+											:options="duplicateOptions(duplicates[action_index])"
+											:display-value="duplicates[action_index].outcome ? undefined : 'Roll or choose'"
+											class="full-width"
+											dense
+											emit-value
+											map-options
+											@input="setDuplicateOutcome(action_index, $event)"
+										>
+											<!-- 2014: the duplicate's own AC -->
+											<template v-if="duplicates[action_index].ac !== undefined" #append>
+												<div class="duplicates-check__ac">
+													<i aria-hidden="true" class="fas fa-shield" />
+													<span class="ac">{{ duplicates[action_index].ac }}</span>
+													<q-tooltip anchor="top middle" self="bottom middle">
+														Duplicate AC
+													</q-tooltip>
+												</div>
+											</template>
+										</hk-select>
+										<!-- The rolled check in place of the roll button -->
+										<div
+											v-if="duplicates[action_index].dice?.length"
+											class="duplicates-check__result"
+											:class="duplicateRollSucceeded(duplicates[action_index]) ? 'green' : 'red'"
+										>
+											<i
+												v-if="duplicates[action_index].when === 'hit'"
+												aria-hidden="true"
+												:class="
+													duplicateRollSucceeded(duplicates[action_index])
+														? 'fas fa-check'
+														: 'fas fa-times'
+												"
+											/>
+											<template v-else>{{ duplicates[action_index].dice[0] }}</template>
+											<q-tooltip anchor="top middle" self="bottom middle">
+												<template v-if="duplicates[action_index].when === 'hit'">
+													{{ duplicateRollTooltip(duplicates[action_index]) }}
+												</template>
+												<template v-else>
+													Needed {{ duplicates[action_index].min ?? "–" }} on the d{{
+														duplicates[action_index].sides
+													}}
+												</template>
+											</q-tooltip>
+										</div>
+										<hk-roll
+											v-else
+											:tooltip="`Roll for ${duplicates[action_index].name}`"
+											@roll="rollDuplicates(action_index)"
+										/>
+									</div>
+								</template>
 							</div>
 						</template>
 
@@ -736,6 +774,7 @@ import {
 	getSrdDefinitions,
 	targetDuplicates,
 	duplicateCheck,
+	duplicatesMinRoll,
 	duplicatesWorkAgainst,
 	formulaVars,
 	resolveAmount,
@@ -1059,19 +1098,58 @@ export default {
 				// 2024: only a hit on the creature is checked
 				if (sub_effect.check?.when === "hit" && this.hitOrMiss[index] !== "hit") return;
 
-				const stored = [...(previous.dice || [])];
-				const check = duplicateCheck({
-					sub_effect,
-					left,
-					attack: { total: action.toHit.total, natural: this.naturalOf(action.toHit) },
-					ac: Number.isFinite(ac) ? ac : undefined,
-					random: (sides) => (stored.length ? stored.shift() : Math.floor(Math.random() * sides) + 1),
-				});
-				const outcome = previous.manual || check.outcome;
+				// The check is rolled with the roll button; before that only the DM's choice counts
+				const attack = { total: action.toHit.total, natural: this.naturalOf(action.toHit) };
+				const acValue = Number.isFinite(ac) ? ac : undefined;
+				let check = {
+					when: sub_effect.check?.when === "hit" ? "hit" : "targeted",
+					sides: parseInt(sub_effect.check?.dice_type) || 20,
+					min: duplicatesMinRoll(sub_effect.check, left),
+					ac: acValue,
+					dice: [],
+				};
+				if (previous.dice?.length) {
+					const stored = [...previous.dice];
+					check = duplicateCheck({
+						sub_effect,
+						left,
+						attack,
+						ac: acValue,
+						random: (sides) => (stored.length ? stored.shift() : Math.floor(Math.random() * sides) + 1),
+					});
+				}
+				const outcome = previous.manual || (check.dice.length ? check.outcome : undefined);
 				result[index] = { ...base, ...check, outcome };
 				if (outcome === "duplicate_hit") left--;
 			});
 			this.duplicates = result;
+		},
+		/**
+		 * Rolls an attack's duplicate check (the roll button): the outcome follows the dice, the
+		 * DM's earlier choice is dropped
+		 */
+		rollDuplicates(index) {
+			const check = this.duplicates[index];
+			if (!check) return;
+			const count = check.when === "hit" ? check.left : 1;
+			const dice = Array.from({ length: count }, () => Math.floor(Math.random() * check.sides) + 1);
+			this.$set(this.duplicates, index, { ...check, dice, manual: undefined });
+			this.checkDuplicates();
+		},
+		/**
+		 * Tooltip of a rolled 2024 check: the dice, the minimum and what it means
+		 */
+		duplicateRollTooltip({ dice = [], sides, min, outcome }) {
+			const rolled = `Rolled ${dice.join(", ")} on ${dice.length} d${sides}, needed ${min ?? "–"}`;
+			return outcome === "duplicate_hit"
+				? `${rolled}: a duplicate is hit instead`
+				: `${rolled}: no die is high enough, the creature is hit`;
+		},
+		/**
+		 * Whether a rolled check reached its minimum (any die)
+		 */
+		duplicateRollSucceeded({ dice = [], min }) {
+			return min !== undefined && dice.some((die) => die >= min);
 		},
 		/**
 		 * The DM changes the outcome of an attack's duplicate check; the following attacks are
@@ -1093,7 +1171,7 @@ export default {
 		 */
 		goesToDuplicate(index) {
 			const check = this.duplicates[index];
-			return !!check && !check.skipped && !!check.rolled && check.outcome !== "creature";
+			return !!check && !check.skipped && !!check.outcome && check.outcome !== "creature";
 		},
 		duplicateOptions({ when, ac }) {
 			const options = [{ label: "Hits a duplicate", value: "duplicate_hit" }];
@@ -1512,7 +1590,7 @@ export default {
 
 			// Each hit on a duplicate destroys one (Mirror Image)
 			const duplicateHits = Object.values(this.duplicates).filter(
-				(check) => check.rolled && !check.skipped && check.outcome === "duplicate_hit"
+				(check) => !check.skipped && check.outcome === "duplicate_hit"
 			);
 			if (duplicateHits.length) {
 				await this.$store.dispatch("use_duplicates", {
@@ -1898,6 +1976,39 @@ export default {
 		.duplicates-check {
 			font-size: 12px;
 			line-height: 16px;
+
+			// The duplicate's AC in a shield, as the target's AC elsewhere
+			&__ac {
+				position: relative;
+				width: 28px;
+				height: 28px;
+				color: $neutral-4;
+
+				i,
+				.ac {
+					position: absolute;
+					top: 50%;
+					transform: translateY(-50%);
+					width: 100%;
+					text-align: center;
+				}
+				i {
+					font-size: 28px;
+				}
+				.ac {
+					font-size: 12px;
+					font-weight: bold;
+					color: $neutral-1;
+				}
+			}
+			// The rolled check, in place of the roll button
+			&__result {
+				min-width: 30px;
+				text-align: center;
+				font-size: 18px;
+				font-weight: bold;
+				cursor: default;
+			}
 		}
 		.duplicate-struck {
 			text-decoration: line-through;

@@ -528,8 +528,12 @@ sub-effect to Duplicates clears them.
 
 In the tracker, every attack roll against the holder (melee, ranged or spell attack) makes the
 check, in the order of the roll's attacks, each with the duplicates left after the earlier
-ones. The roll shows the dice, the minimum and the duplicate's AC, and whether the attack hits
-a duplicate, misses a duplicate or goes to the creature. You can change the outcome. When the
+ones. Under the attack's Hit and Miss, the roll shows the effect with the duplicates left and a
+select: the attack hits a duplicate, misses a duplicate, or goes to the creature. A duplicate's
+AC is shown in a shield in the select. Use the roll button next to it to roll the check: the
+result replaces the button (the d20 in green or red, or a check or cross for a die per
+duplicate, with the dice in its tooltip) and the select follows it. You can always pick the
+outcome yourself, rolled or not; until you do, the attack goes to the creature. When the
 condition doesn't hold, the roll says why ("Mirror Image doesn't work: the attacker has
 Truesight"), and **Check anyway** makes the check. An attack that goes to a duplicate deals
 the creature no damage, and its hit and miss effects and on-hit triggers don't happen. Each hit

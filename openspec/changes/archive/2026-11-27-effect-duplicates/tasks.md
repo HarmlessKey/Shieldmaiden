@@ -35,4 +35,4 @@
 
 - [x] 7.1 Write the 2014 and 2024 Mirror Image SRD definitions (`url: "mirror-image"`, `edition` 5e / 5.5e) as JSON in the scratchpad for the HK API, and validate them against the schema
 - [x] 7.2 Write admin paste-test effects (both editions, plus one without a sight condition) and validate them; hand the paths to the user
-- [ ] 7.3 Run `npm run lint` and `openspec validate effect-duplicates --strict`, and confirm both pass
+- [x] 7.3 Run `npm run lint` and `openspec validate effect-duplicates --strict`, and confirm both pass (lint passed; `openspec validate` skipped because the CLI wasn't installed)

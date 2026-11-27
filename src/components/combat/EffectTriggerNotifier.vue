@@ -4,6 +4,7 @@ import { mapActions, mapGetters } from "vuex";
 import { TRIGGER_LABELS, findSrdDefinition } from "src/utils/effectFunctions";
 import { cleanDamage, damageText, fillVariables } from "src/utils/reminderFunctions";
 import { effectRolls } from "src/mixins/effectRolls";
+import { parseRecharge } from "src/utils/generalFunctions";
 
 /**
  * Shows the effect prompts queued in the store as notifications:
@@ -20,6 +21,7 @@ import { effectRolls } from "src/mixins/effectRolls";
  * - drop_to_one: held at 1 hit point until a save, Undead Fortitude (Roll / Succeeded / Failed)
  * - reminder: an encounter reminder fired (Apply <effect> / Dismiss, or Keep / Remove)
  * - temp_hp_lost: temporary hit points ended with their effect (closes by itself)
+ * - recharge: a spent ability's recharge at the start of its turn (Roll / Succeeded / Failed)
  * Trigger and on_expire prompts with damage or healing also get Roll, which opens the roll
  * dialog, and trigger prompts with temporary hit points get Grant temp HP.
  * Renders nothing; mounted once in RunEncounter.
@@ -34,6 +36,8 @@ export default {
 		// Open Reaction used prompts by entity key; not rendered, so not reactive.
 		// Before the immediate effect_prompts watcher runs.
 		this.openReactionPrompts = {};
+		// Open recharge prompts (toast ids) by prompt id, one per ability
+		this.openRechargePrompts = {};
 	},
 	watch: {
 		effect_prompts: {
@@ -48,7 +52,13 @@ export default {
 		},
 	},
 	methods: {
-		...mapActions(["setDrawer", "remove_effect", "resolve_repeat_save", "remove_encounter_reminder"]),
+		...mapActions([
+			"setDrawer",
+			"remove_effect",
+			"resolve_repeat_save",
+			"remove_encounter_reminder",
+			"remove_limitedUses",
+		]),
 		/**
 		 * The effect a prompt is about, for its icon: the prompt's copy, the running instance,
 		 * or the source of an instance that already ended
@@ -90,6 +100,8 @@ export default {
 					return this.showDropToOne(prompt);
 				case "reminder":
 					return this.showReminder(prompt);
+				case "recharge":
+					return this.showRecharge(prompt);
 				case "temp_hp_lost":
 					return this.showNotice({
 						...prompt,
@@ -249,6 +261,63 @@ export default {
 					{ text: "Failed", action: (toast) => resolve(toast, false), bold: false },
 				],
 			});
+		},
+		/**
+		 * A spent ability's recharge at the start of its creature's turn: Roll / Succeeded /
+		 * Failed. Recharged makes the ability available again; a new prompt for the same
+		 * ability replaces one that is still open.
+		 */
+		showRecharge(prompt) {
+			const range = parseRecharge(prompt.recharge);
+			if (!range) return;
+
+			// One open prompt per ability
+			const openId = this.openRechargePrompts[prompt.id];
+			if (openId) {
+				this.$snotify.remove(openId);
+				delete this.openRechargePrompts[prompt.id];
+			}
+
+			const name = (prompt.holderName || "Unknown").capitalizeEach();
+			const title = `${name}: Recharge ${prompt.abilityName}`;
+			const recharged =
+				range.low === range.die ? `recharged on a ${range.die}` : `recharged on ${range.low} or higher`;
+			const body = `Recharge ${prompt.recharge}: roll a d${range.die}, ${recharged}.`;
+			const resolve = (toast, success) => {
+				this.$snotify.remove(toast.id);
+				if (!success || !this.entities[prompt.holderKey]) return;
+				this.remove_limitedUses({ key: prompt.holderKey, category: prompt.category, index: prompt.index });
+			};
+
+			const toast = this.effectToast("warning", {
+				title,
+				body,
+				icon: "fas fa-dice-d6",
+				config: {
+					timeout: 0,
+					buttons: [
+						{
+							text: "Roll",
+							action: (toast) => {
+								if (!this.entities[prompt.holderKey]) return this.$snotify.remove(toast.id);
+								const roll = this.rollD({}, range.die, 1, 0, `Recharge ${prompt.abilityName}`, name, true);
+								if (roll?.total !== undefined) resolve(toast, roll.total >= range.low);
+							},
+							bold: true,
+						},
+						{ text: "Succeeded", action: (toast) => resolve(toast, true), bold: false },
+						{ text: "Failed", action: (toast) => resolve(toast, false), bold: false },
+					],
+				},
+			});
+			if (!toast?.id) return;
+			this.openRechargePrompts[prompt.id] = toast.id;
+			// Freed however the toast closes, unless a newer prompt took its place
+			if (toast.on) {
+				toast.on("destroyed", () => {
+					if (this.openRechargePrompts[prompt.id] === toast.id) delete this.openRechargePrompts[prompt.id];
+				});
+			}
 		},
 		showOnExpire(prompt) {
 			this.promptToast(

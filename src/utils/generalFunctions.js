@@ -620,3 +620,17 @@ export async function downloadCardsPdf(pageGroups, options = {}) {
 export function campaignGroupKey(campaignId) {
 	return `campaign__${campaignId}`;
 }
+
+/**
+ * The range of an ability's dice recharge
+ * @param {string} recharge "5-6", "6" or "rest"
+ * @returns {{ low: number, die: number } | undefined} undefined for "rest" or an invalid recharge
+ */
+export function parseRecharge(recharge) {
+	const match = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(String(recharge ?? ""));
+	if (!match) return undefined;
+	const low = parseInt(match[1]);
+	const die = parseInt(match[2] ?? match[1]);
+	if (!low || !die || low > die) return undefined;
+	return { low, die };
+}

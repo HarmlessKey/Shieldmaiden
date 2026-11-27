@@ -88,7 +88,7 @@
 import { mapActions, mapGetters } from "vuex";
 import Menu from "./Menu.vue";
 import EncounterProgress from "./EncounterProgress.vue";
-import { dice } from "src/mixins/dice";
+import { parseRecharge } from "src/utils/generalFunctions";
 
 export default {
 	name: "CombatTop",
@@ -111,7 +111,6 @@ export default {
 			type: Object,
 		},
 	},
-	mixins: [dice],
 	data() {
 		return {
 			campid: this.$route.params.campid,
@@ -145,43 +144,26 @@ export default {
 				for (const category of categories) {
 					if (this.current[category] && this.current.limited_uses[category]) {
 						this.current[category].forEach((ability, index) => {
-							// Remove abilities from limited uses
-							if ((ability.limit && ability.limit_type === "turn") || ability.recharge) {
-								let remove = true;
-								// For recharge, roll to see if the ability is regained
-								console.log(
-									"ability",
-									ability,
-									ability.recharge,
-									this.current,
-									this.current.limited_uses,
-									category,
-									index
-								);
-								if (
-									ability.recharge &&
-									ability.recharge !== "rest" &&
-									this.current.limited_uses[category][index]
-								) {
-									let values = ability.recharge.split("-");
-									const dice_type = values.length > 1 ? values[1] : values[0];
-
-									const roll = this.rollD({}, dice_type, 1, 0, `Recharge ${ability.name}`).total;
-									if (roll < values[0]) {
-										remove = false;
-									} // Don't remove if the roll was too low
-
-									const title = remove
-										? `Recharged ${ability.name}`
-										: `Recharge failed ${ability.name}`;
-									const message = `${roll} Was rolled for a recharge of ${ability.recharge}.`;
-
-									//Notify about the recharge
-									this.$snotify.warning(message, title, {
-										timeout: 0,
-									});
-								}
-								if (remove) this.remove_limitedUses({ key: this.current.key, category, index });
+							// Turn limits reset by themselves
+							if (ability.limit && ability.limit_type === "turn") {
+								this.remove_limitedUses({ key: this.current.key, category, index });
+								return;
+							}
+							// A spent dice recharge asks the DM to roll (Roll / Succeeded / Failed);
+							// "rest" recharges stay spent
+							if (parseRecharge(ability.recharge) && this.current.limited_uses[category][index]) {
+								this.$store.commit("ADD_EFFECT_PROMPTS", [
+									{
+										kind: "recharge",
+										id: `recharge:${this.current.key}:${category}:${index}`,
+										holderKey: this.current.key,
+										holderName: this.current.name,
+										category,
+										index,
+										abilityName: ability.name,
+										recharge: ability.recharge,
+									},
+								]);
 							}
 						});
 						// Remove legendaries_used

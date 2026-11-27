@@ -2004,6 +2004,10 @@ export default {
 				text-align: center;
 				font-size: 16px;
 				font-weight: bold;
+
+				i {
+					font-size: 12px;
+				}
 			}
 		}
 		.duplicate-struck {

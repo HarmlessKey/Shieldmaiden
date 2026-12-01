@@ -28,7 +28,7 @@
 		"cors": "^2.8.5",
 		"dotenv": "^16.4.5",
 		"firebase": "^8.0.0",
-		"firebase-admin": "^13.4.0",
+		"firebase-admin": "^14.5.1",
 		"helmet": "^7.2.0",
 		"html2canvas": "^1.4.1",
 		"jspdf": "^3.0.2",

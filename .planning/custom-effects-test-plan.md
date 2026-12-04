@@ -85,6 +85,8 @@ On top of PR #366's setup, create these custom effects (most with the form, sect
 ## 15. Roll modifiers
 
 - [ ] Custom hit-taken damage with `natural_roll: [20]` → stays a prompt with Roll
+- [ ] Crit range 19 → natural 19 crits and hits
+- [ ] Hit-taken damage of 2d8 fire to the attacker (Fire Shield) → not in the attack; prompt after applying
 
 ## 20. Run campaign screen
 

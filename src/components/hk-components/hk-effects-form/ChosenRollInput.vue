@@ -73,16 +73,16 @@ export default {
 		open() {
 			return this.empty ? this.openText : undefined;
 		},
+		// 0 dice means no dice: a fixed value only
 		countRules() {
 			const dieSet = this.value?.dice_type !== undefined && this.value?.dice_type !== null;
-			return dieSet ? "required|between:1,99" : "between:1,99";
+			return dieSet ? "required|between:0,99" : "between:0,99";
 		},
 		dieRules() {
-			const countSet = this.value?.dice_count !== undefined && this.value?.dice_count !== null && this.value?.dice_count !== "";
-			return countSet ? "required" : undefined;
+			return Number(this.value?.dice_count) > 0 ? "required" : undefined;
 		},
 		fixedRules() {
-			const diceSet = this.value?.dice_count || this.value?.dice_type;
+			const diceSet = Number(this.value?.dice_count) > 0;
 			return this.required && !diceSet ? "required|between:-999,999" : "between:-999,999";
 		},
 	},

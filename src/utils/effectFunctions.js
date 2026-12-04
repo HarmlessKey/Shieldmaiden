@@ -2636,9 +2636,9 @@ export function withChosenValue(sub_effect, instance) {
 
 /**
  * A chosen roll as stored: { dice_count, dice_type, fixed_val }, like a reminder's damage.
- * Dice need a count of 1 to 99 and a die of 2 to 100, given together; the fixed value is a
- * whole number and can be the whole roll ({ fixed_val: 5 }). Numeric strings are read as
- * numbers.
+ * Dice need a count of 1 to 99 and a die of 2 to 100, given together; no count or a count of
+ * 0 means no dice. The fixed value is a whole number and can be the whole roll
+ * ({ fixed_val: 5 }). Numeric strings are read as numbers.
  *
  * @param {object} choice The entered or stored roll
  * @returns {{ dice_count?: number, dice_type?: number, fixed_val?: number }|undefined} The
@@ -2651,7 +2651,8 @@ export function chosenRoll(choice) {
 	const dice_type = number(choice.dice_type);
 	const fixed_val = number(choice.fixed_val);
 	if (fixed_val !== undefined && !Number.isInteger(fixed_val)) return undefined;
-	const hasDice = dice_count !== undefined || dice_type !== undefined;
+	// No number of dice, or 0, means a fixed value only (the die type is then ignored)
+	const hasDice = dice_count !== undefined && dice_count !== 0;
 	if (hasDice) {
 		if (!Number.isInteger(dice_count) || dice_count < 1 || dice_count > 99) return undefined;
 		if (!Number.isInteger(dice_type) || dice_type < 2 || dice_type > 100) return undefined;

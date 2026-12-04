@@ -383,18 +383,19 @@ export default {
 
 			this.promptToast("info", prompt, prompt.lines.join("\n"), title, {
 				timeout: 0,
+				// The prompt stays until it is rolled or dismissed: Details doesn't close it
+				closeOnClick: false,
 				buttons: [
 					...this.rollButtons(prompt),
 					...this.tempHpButtons(prompt),
 					{
 						text: "Details",
-						action: (toast) => {
+						action: () => {
 							this.setDrawer({
 								show: true,
 								type: "drawers/encounter/effects/ActiveEffect",
 								data: { entityKey: prompt.holderKey, effectKey: prompt.effectKey },
 							});
-							this.$snotify.remove(toast.id);
 						},
 						bold: false,
 					},

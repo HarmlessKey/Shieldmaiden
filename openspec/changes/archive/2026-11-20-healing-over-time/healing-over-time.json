@@ -1,0 +1,14 @@
+{
+	"url": "healing-over-time",
+	"name": "Healing Over Time",
+	"edition": "generic",
+	"description": "Regains Hit Points at the start of each of its turns. The roll (dice, a fixed value, or both) is chosen when the effect is applied, and it is rolled every turn.",
+	"sub_effects": [
+		{
+			"type": "healing",
+			"trigger": "start_turn_target",
+			"choice": "roll",
+			"description": "Regains the chosen Hit Points at the start of each of its turns"
+		}
+	]
+}

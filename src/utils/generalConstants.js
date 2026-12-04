@@ -15,6 +15,18 @@ export const editions = Object.freeze([
 
 export const default_edition = "5e";
 
+/**
+ * Speed types of an entity, in stat block order (walk first).
+ * bonus: manual bonus key (BONUS_LABELS); walk speed bonuses go through "speed"
+ */
+export const SPEED_TYPES = Object.freeze([
+	{ type: "walk", field: "walk_speed", bonus: "speed", label: "Walk Speed", icon: "fas fa-running" },
+	{ type: "swim", field: "swim_speed", bonus: "swim_speed", label: "Swim Speed", icon: "fas fa-swimmer" },
+	{ type: "fly", field: "fly_speed", bonus: "fly_speed", label: "Fly Speed", icon: "fas fa-dove" },
+	{ type: "burrow", field: "burrow_speed", bonus: "burrow_speed", label: "Burrow Speed", icon: "fas fa-shovel" },
+	{ type: "climb", field: "climb_speed", bonus: "climb_speed", label: "Climb Speed", icon: "fas fa-mountain" },
+]);
+
 /** How long a snotify notification is shown, in milliseconds (snotify's default is SHORT) */
 export const NOTIFY_DURATION = Object.freeze({
 	SHORT: 2000,
@@ -116,6 +128,23 @@ export const abilities = Object.freeze([
 	"intelligence",
 	"wisdom",
 	"charisma",
+]);
+
+export const creature_types = Object.freeze([
+	"aberration",
+	"beast",
+	"celestial",
+	"construct",
+	"dragon",
+	"elemental",
+	"fey",
+	"fiend",
+	"giant",
+	"humanoid",
+	"monstrosity",
+	"ooze",
+	"plant",
+	"undead",
 ]);
 
 export const damage_types = Object.freeze([
@@ -1214,10 +1243,10 @@ export const combat_tracker_texts = Object.freeze([
 		icon: "fas fa-bell",
 		title: "Reminders",
 		text:
-			"Add reminders to entities that trigger notifications when certain events occur. " +
-			"Great for <b>concentration</b> because you'll get notified when a target was concentrating " +
-			"as soon as it takes damage, or for instance when a target needs to takes damage on the start of " +
-			"their turn for.",
+			"Add reminders to your encounter that come up at the right moment: when combat starts, " +
+			"at a round or a turn of the round, at a creature's turn, or when it's defeated. " +
+			"Great for <b>lair actions</b>, a boss that changes tactics in round 3, or burning ground " +
+			"that deals damage every round.",
 	},
 	{
 		name: "damage-types",
@@ -1329,3 +1358,7 @@ export const live_initiative_texts = Object.freeze([
 ]);
 
 export const legacy_tiers = Object.freeze(["legacy", "3403110", "3403128", "3403171"]);
+
+// Custom effects (My content > Effects) are released later: until then their overview shows a
+// "coming soon" notice instead of the list and the create buttons. Set to true to release them.
+export const custom_effects_released = false;

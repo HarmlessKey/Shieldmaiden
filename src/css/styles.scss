@@ -2553,6 +2553,29 @@ html body {
 	.snotifyToast__body {
 		font-size: 12px !important;
 	}
+	// Effect notifications (effectRolls.effectToast): a small effect icon instead of snotify's
+	.snotifyToast__inner:has(> .effect-toast) {
+		padding: 10px 15px;
+		min-height: 0;
+	}
+	.effect-toast {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		width: 100%;
+
+		&__icon {
+			flex: 0 0 18px;
+			font-size: 18px;
+			line-height: 20px;
+			text-align: center;
+			color: rgba(255, 255, 255, 0.85);
+		}
+		&__text {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+	}
 	.snotifyToast__buttons {
 		border-top: 2px solid rgba(0, 0, 0, 0.1);
 
@@ -2681,11 +2704,31 @@ html body {
 						font-size: 15px;
 						background-color: $neutral-8;
 					}
+					// Effect bonus dice and notes under the roll (Bless, reroll offers)
+					.roll_notes {
+						padding: 8px 15px 10px;
+						text-align: center;
+						background-color: $neutral-8;
+						// As bright as the roll's total, so the effects stand out
+						color: $neutral-1 !important;
+					}
 				}
 			}
 		}
 		.snotifyToast__buttons {
 			background: $neutral-9 !important;
+		}
+		// A roll's reroll offers (Luck): primary buttons, so they stand out
+		&:has(.snotifyToast__body.roll) .snotifyToast__buttons {
+			button {
+				background: $primary;
+				color: $white;
+				font-weight: 700;
+
+				&:hover {
+					filter: brightness(1.1);
+				}
+			}
 		}
 	}
 	.snotify-error {

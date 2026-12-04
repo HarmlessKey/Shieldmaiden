@@ -1084,6 +1084,14 @@ const run_encounter_actions = {
 		const oldRound = state.encounter?.round || 0;
 		const outgoingKey = state.turn_entity;
 
+		// Set the turn locally before saving it: a second Next while the save is still under
+		// way then moves on from this turn, instead of ending the same turn again (which ticked
+		// its durations twice)
+		const incomingKey = round > 0 ? getters.turn_order[turn] : undefined;
+		commit("SET_TURN", turn);
+		commit("SET_ROUND", round);
+		commit("SET_TURN_ENTITY", incomingKey);
+
 		if (!state.demo && !state.test) {
 			for (const property of ["turn", "round"]) {
 				const value = property === "turn" ? turn : round;
@@ -1100,8 +1108,6 @@ const run_encounter_actions = {
 				);
 			}
 		}
-		commit("SET_TURN", turn);
-		commit("SET_ROUND", round);
 
 		// 5.5e Surprised only counts for the Initiative roll: it ends when combat starts (effects 8)
 		if (oldRound === 0 && round > 0 && state.edition === "5.5e") {
@@ -1117,8 +1123,6 @@ const run_encounter_actions = {
 		}
 
 		// Effect triggers, only when combat moves forward
-		const incomingKey = round > 0 ? getters.turn_order[turn] : undefined;
-		commit("SET_TURN_ENTITY", incomingKey);
 		const forward = round > oldRound || (round === oldRound && turn > oldTurn);
 		if (forward) {
 			dispatch("fire_turn_triggers", {
@@ -1775,7 +1779,10 @@ const run_encounter_actions = {
 	 * @param {string} turnKey Entity that has the turn
 	 * @returns {string|undefined} Key of the Concentration to link to, undefined when it failed
 	 */
-	async concentrate_on({ state, dispatch }, { casterKey, plan, concentrationFor, duration = {}, turnKey }) {
+	async concentrate_on(
+		{ state, dispatch, getters },
+		{ casterKey, plan, concentrationFor, duration = {}, turnKey }
+	) {
 		if (["share", "link"].includes(plan.action)) return plan.key;
 
 		if (plan.action === "replace") {
@@ -1800,7 +1807,20 @@ const run_encounter_actions = {
 			turnKey,
 			concentrationFor,
 		});
-		return dispatch("apply_effect", { key: casterKey, instance, definition });
+		const key = await dispatch("apply_effect", { key: casterKey, instance, definition });
+
+		// A caster that can't concentrate (Incapacitated) loses it at once: end it now, before
+		// anything links to it, so the effect isn't applied without the Concentration it needs
+		const ended = key
+			? endsWhenExpiries({ entities: state.entities, definitionOf: getters.effect_definition }).find(
+					(action) => action.holderKey === casterKey && action.effectKey === key
+			  )
+			: undefined;
+		if (ended) {
+			await dispatch("remove_effect", { key: casterKey, effectKey: key, reason: ended.reason });
+			return undefined;
+		}
+		return key;
 	},
 
 	/**
@@ -2441,6 +2461,13 @@ const run_encounter_actions = {
 			await dispatch("sync_effect_hp", key);
 			// Exhaustion 6: death is offered
 			await dispatch("check_death_outcome", { key, effectKey: existingKey });
+			return existingKey;
+		}
+
+		// A creature concentrates on one thing at a time: Concentration applied by hand to a
+		// creature that is already concentrating keeps the one it has. Applying an effect with a
+		// Concentration duration replaces it through its own form (remove first, then apply).
+		if (instance.source === "srd" && instance.source_key === "concentration" && existingKey) {
 			return existingKey;
 		}
 

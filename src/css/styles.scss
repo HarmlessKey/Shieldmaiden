@@ -2709,6 +2709,8 @@ html body {
 						padding: 8px 15px 10px;
 						text-align: center;
 						background-color: $neutral-8;
+						// As bright as the roll's total, so the effects stand out
+						color: $neutral-1 !important;
 					}
 				}
 			}
@@ -2720,7 +2722,7 @@ html body {
 		&:has(.snotifyToast__body.roll) .snotifyToast__buttons {
 			button {
 				background: $primary;
-				color: $neutral-11;
+				color: $white;
 				font-weight: 700;
 
 				&:hover {

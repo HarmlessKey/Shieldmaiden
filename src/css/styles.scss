@@ -2704,11 +2704,29 @@ html body {
 						font-size: 15px;
 						background-color: $neutral-8;
 					}
+					// Effect bonus dice and notes under the roll (Bless, reroll offers)
+					.roll_notes {
+						padding: 8px 15px 10px;
+						text-align: center;
+						background-color: $neutral-8;
+					}
 				}
 			}
 		}
 		.snotifyToast__buttons {
 			background: $neutral-9 !important;
+		}
+		// A roll's reroll offers (Luck): primary buttons, so they stand out
+		&:has(.snotifyToast__body.roll) .snotifyToast__buttons {
+			button {
+				background: $primary;
+				color: $neutral-11;
+				font-weight: 700;
+
+				&:hover {
+					filter: brightness(1.1);
+				}
+			}
 		}
 	}
 	.snotify-error {

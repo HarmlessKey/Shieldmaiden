@@ -341,6 +341,8 @@ export default {
 				},
 			}).then((result) => {
 				if (result.meta.count === 0) {
+					// Clear the earlier results, or they stay listed under "Nothing found"
+					this.searchResults = [];
 					this.noResult = 'Nothing found for "' + this.query + '"';
 					this.totalPages = 0;
 				} else {

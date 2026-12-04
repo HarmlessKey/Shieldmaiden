@@ -60,6 +60,20 @@ On top of PR #366's setup, create these custom effects (most with the form, sect
 
 - [ ] Edit a custom effect during an encounter → old definition until the next encounter start
 
+## 11. Damage and healing from effects
+
+- [ ] Damage formula `2 * level` at level 3 → 6
+- [ ] Damage with neither roll nor value → 0 damage, named "<effect> (amount not set)"; total can be entered
+- [ ] Caster modifier: `caster.wis_mod` with Wisdom 16 → +3
+- [ ] Unknown variable → contributes 0, and the roll's name says what was left out
+- [ ] Formula `alert(1)` or `constructor` → nothing runs, contributes 0
+- [ ] Minimum: `caster.cha_mod` with min 1 and Charisma 8 → 1
+- [ ] Recipient `caster` → caster; `trigger_source` on a hit → attacker
+- [ ] No recipient known (`trigger_source` on a turn trigger) → listed, no Roll; caster gone → no Roll
+- [ ] Dealer: `trigger_source` → the holder
+- [ ] Sub-effect save for half → dialog shows save with DC, success halves
+- [ ] Save with no known DC → shown without a DC, damage follows the marked result
+
 ## 12. Stat modifiers
 
 - [ ] Same custom effect twice → counts once
